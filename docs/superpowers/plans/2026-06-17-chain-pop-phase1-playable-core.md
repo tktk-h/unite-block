@@ -60,7 +60,7 @@ Expected: `v18.x` 以上が表示される。未インストールならユー�
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -82,6 +82,7 @@ Expected: `v18.x` 以上が表示される。未インストールならユー�
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "noEmit": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "esModuleInterop": true,
