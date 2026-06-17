@@ -104,7 +104,8 @@ export function tick(
   const interval = currentRiseInterval(state.riseCount, state.config);
   let risen = false;
   if (state.timeSinceRiseMs >= interval) {
-    state.timeSinceRiseMs = 0;
+    state.timeSinceRiseMs -= interval; // 端数を次回に繰り越す
+
     if (wouldOverflow(state.grid)) {
       state.over = true;
       return { state, risen: false, over: true };

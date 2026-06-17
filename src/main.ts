@@ -29,6 +29,7 @@ function drawTitle() {
   ctx.fillStyle = "#ff7a59";
   ctx.font = "bold 40px sans-serif";
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillText("Chain Pop", WIDTH / 2, 200);
   ctx.font = "20px sans-serif";
   ctx.fillStyle = "#333";
@@ -44,6 +45,7 @@ function drawResult() {
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.fillStyle = "#fff";
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.font = "bold 34px sans-serif";
   ctx.fillText("GAME OVER", WIDTH / 2, 220);
   ctx.font = "24px sans-serif";
@@ -67,14 +69,17 @@ canvas.addEventListener("pointerdown", (ev) => {
   if (scenes.scene === "play") {
     const cell = pointToCell(p.x, p.y, game, layout);
     if (cell) {
-      tapCell(game, cell.row, cell.col);
+      // event は消したセル・獲得点・フィーバー発火を含む。Phase 2 の演出で購読する。
+      const { event } = tapCell(game, cell.row, cell.col);
+      void event;
     }
   }
 });
 
 let lastTime = performance.now();
 function loop(now: number) {
-  const dt = now - lastTime;
+  // タブ復帰などで巨大な dt が来てもロジックを壊さないよう上限を設ける
+  const dt = Math.min(now - lastTime, 100);
   lastTime = now;
 
   if (scenes.scene === "play") {
