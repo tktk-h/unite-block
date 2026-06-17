@@ -11,9 +11,9 @@ export function riseOneRow(
 ): void {
   const rows = grid.length;
   const cols = grid[0].length;
-  // 各行を1つ上にずらす
+  // 各行を1つ上にずらす（参照共有を避けるためコピーする）
   for (let r = 0; r < rows - 1; r++) {
-    grid[r] = grid[r + 1];
+    grid[r] = grid[r + 1].slice();
   }
   // 最下段に新しいランダム行
   grid[rows - 1] = Array.from({ length: cols }, () =>

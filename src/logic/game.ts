@@ -49,6 +49,11 @@ export function createGame(cfg: GameConfig, rng: () => number): GameState {
   };
 }
 
+/**
+ * 指定セルの同色クラスタを消し、得点・フィーバー・重力を適用する。
+ * 注意: `state` をその場で書き換える（破壊的更新）。返す `state` は同じオブジェクト。
+ * 「変更前/変更後」を比較したい場合は呼び出し側で事前に状態を複製すること。
+ */
 export function tapCell(
   state: GameState,
   row: number,
@@ -83,6 +88,10 @@ export function tapCell(
   };
 }
 
+/**
+ * 経過時間を進め、フィーバー減衰・せり上がり・ゲームオーバー判定を行う。
+ * 注意: `state` をその場で書き換える（破壊的更新）。返す `state` は同じオブジェクト。
+ */
 export function tick(
   state: GameState,
   dtMs: number
