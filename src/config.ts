@@ -1,16 +1,8 @@
 export interface GameConfig {
   cols: number;
   rows: number;
-  initialFilledRows: number;
   minCluster: number;
-
-  startColors: number;
-  maxColors: number;
-  colorIncreaseEvery: number; // この回数せり上がるごとに色数 +1
-
-  riseIntervalMs: number;
-  minRiseIntervalMs: number;
-  riseAccelPerRise: number; // せり上がる度に間隔をこのms短縮
+  colors: number; // 使用する色数（盤面は常に満タン）
 
   scoreBase: number;
   scoreExponent: number;
@@ -20,21 +12,15 @@ export interface GameConfig {
   feverDrainPerSec: number;  // 非フィーバー時のゲージ自然減衰
   feverDurationMs: number;
   feverMultiplier: number;
+
+  gameDurationMs: number;    // 1プレイの制限時間
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
   cols: 7,
-  rows: 12,
-  initialFilledRows: 5,
+  rows: 10,
   minCluster: 2,
-
-  startColors: 4,
-  maxColors: 5,
-  colorIncreaseEvery: 8,
-
-  riseIntervalMs: 6000,
-  minRiseIntervalMs: 2500,
-  riseAccelPerRise: 150,
+  colors: 5,
 
   scoreBase: 10,
   scoreExponent: 1.6,
@@ -44,6 +30,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   feverDrainPerSec: 8,
   feverDurationMs: 6000,
   feverMultiplier: 2,
+
+  gameDurationMs: 90000,
 };
 
 // キャンディ系パレット（色番号 0..n-1 に対応）

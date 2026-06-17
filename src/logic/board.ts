@@ -16,18 +16,13 @@ export function randomColor(numColors: number, rng: () => number): Cell {
   return Math.min(numColors - 1, Math.floor(rng() * numColors));
 }
 
-export function createInitialGrid(
+export function createFullGrid(
   rows: number,
   cols: number,
-  filledRows: number,
   numColors: number,
   rng: () => number
 ): Grid {
-  const grid = createEmptyGrid(rows, cols);
-  for (let r = rows - filledRows; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      grid[r][c] = randomColor(numColors, rng);
-    }
-  }
-  return grid;
+  return Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => randomColor(numColors, rng))
+  );
 }

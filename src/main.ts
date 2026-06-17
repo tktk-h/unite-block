@@ -33,7 +33,8 @@ function drawTitle() {
   ctx.fillText("Chain Pop", WIDTH / 2, 200);
   ctx.font = "20px sans-serif";
   ctx.fillStyle = "#333";
-  ctx.fillText("タップでスタート", WIDTH / 2, 320);
+  ctx.fillText("90秒スコアアタック", WIDTH / 2, 300);
+  ctx.fillText("タップでスタート", WIDTH / 2, 336);
   ctx.fillStyle = "#999";
   ctx.font = "16px sans-serif";
   ctx.fillText(`BEST ${best}`, WIDTH / 2, 360);

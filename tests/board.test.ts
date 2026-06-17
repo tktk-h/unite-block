@@ -4,14 +4,8 @@ import {
   createEmptyGrid,
   cloneGrid,
   randomColor,
-  createInitialGrid,
+  createFullGrid,
 } from "../src/logic/board";
-
-// 決定的な擬似乱数（テスト用）
-function seqRng(values: number[]) {
-  let i = 0;
-  return () => values[i++ % values.length];
-}
 
 describe("board", () => {
   it("creates an empty grid of the right shape filled with EMPTY", () => {
@@ -33,12 +27,10 @@ describe("board", () => {
     expect(randomColor(4, () => 0.999)).toBe(3);
   });
 
-  it("fills only the bottom N rows in the initial grid", () => {
-    const g = createInitialGrid(4, 2, 2, 3, seqRng([0.1]));
-    // 上2行は空、下2行は埋まっている
-    expect(g[0].every((c) => c === EMPTY)).toBe(true);
-    expect(g[1].every((c) => c === EMPTY)).toBe(true);
-    expect(g[2].every((c) => c !== EMPTY)).toBe(true);
-    expect(g[3].every((c) => c !== EMPTY)).toBe(true);
+  it("fills every cell of a full grid", () => {
+    const g = createFullGrid(4, 3, 5, () => 0);
+    expect(g.length).toBe(4);
+    expect(g[0].length).toBe(3);
+    expect(g.flat().every((c) => c !== EMPTY)).toBe(true);
   });
 });

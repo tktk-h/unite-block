@@ -40,24 +40,37 @@ export function render(
   ctx.fillRect(0, 0, width, height);
 
   // HUD
+  ctx.textBaseline = "top";
+  ctx.textAlign = "left";
   ctx.fillStyle = "#ff7a59";
   ctx.font = "bold 22px sans-serif";
-  ctx.textBaseline = "top";
   ctx.fillText(`SCORE ${state.score}`, 14, 12);
   ctx.fillStyle = "#999";
   ctx.font = "14px sans-serif";
   ctx.fillText(`BEST ${best}`, 14, 40);
 
-  // フィーバーゲージ
-  const gaugeW = 120;
-  const gaugeX = width - gaugeW - 14;
+  // 残り時間（残りが少ないと赤く警告）
+  const secsLeft = Math.ceil(state.timeLeftMs / 1000);
+  ctx.textAlign = "right";
+  ctx.fillStyle = secsLeft <= 10 ? "#ff2d95" : "#ff7a59";
+  ctx.font = "bold 26px sans-serif";
+  ctx.fillText(`${secsLeft}`, width - 14, 10);
+  ctx.fillStyle = "#999";
+  ctx.font = "12px sans-serif";
+  ctx.fillText("TIME", width - 14, 40);
+  ctx.textAlign = "left";
+
+  // フィーバーゲージ（HUD下の細いバー）
+  const gaugeW = width - 28;
+  const gaugeX = 14;
+  const gaugeY = 58;
   ctx.fillStyle = "#f0e0c0";
-  ctx.fillRect(gaugeX, 20, gaugeW, 14);
+  ctx.fillRect(gaugeX, gaugeY, gaugeW, 8);
   const ratio = feverActive(state.fever)
     ? 1
     : Math.min(1, state.fever.gauge / state.config.feverMax);
   ctx.fillStyle = feverActive(state.fever) ? "#ff2d95" : "#ffd24c";
-  ctx.fillRect(gaugeX, 20, gaugeW * ratio, 14);
+  ctx.fillRect(gaugeX, gaugeY, gaugeW * ratio, 8);
 
   // 盤面
   const { cellSize, boardX, boardY } = layout;
