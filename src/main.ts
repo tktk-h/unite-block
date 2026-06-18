@@ -51,36 +51,49 @@ function cellCenter(row: number, col: number): { x: number; y: number } {
   };
 }
 
-function drawTitle() {
-  ctx.fillStyle = "#fff4e6";
+const FONT = '"Fredoka", "Hiragino Maru Gothic ProN", system-ui, sans-serif';
+
+function fillBg() {
+  const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  bg.addColorStop(0, "#fff7ee");
+  bg.addColorStop(1, "#ffe7ef");
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "#ff7a59";
-  ctx.font = "bold 40px sans-serif";
+}
+
+function drawTitle() {
+  fillBg();
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("Chain Pop", WIDTH / 2, 200);
-  ctx.font = "18px sans-serif";
-  ctx.fillStyle = "#333";
-  ctx.fillText("同じ数字をくっつけて大きく", WIDTH / 2, 290);
-  ctx.fillText("タップでスタート", WIDTH / 2, 326);
-  ctx.fillStyle = "#999";
-  ctx.font = "16px sans-serif";
-  ctx.fillText(`BEST ${best}`, WIDTH / 2, 360);
+  ctx.fillStyle = "#ff6f91";
+  ctx.font = `700 46px ${FONT}`;
+  ctx.fillText("Chain Pop", WIDTH / 2, 210);
+  ctx.fillStyle = "#7a5a66";
+  ctx.font = `500 18px ${FONT}`;
+  ctx.fillText("同じ数字をくっつけて大きく", WIDTH / 2, 296);
+  ctx.fillStyle = "#ff6f91";
+  ctx.font = `600 20px ${FONT}`;
+  ctx.fillText("タップでスタート", WIDTH / 2, 336);
+  ctx.fillStyle = "#b59aa6";
+  ctx.font = `600 16px ${FONT}`;
+  ctx.fillText(`BEST ${best}`, WIDTH / 2, 372);
   ctx.textAlign = "left";
 }
 
 function drawResult() {
-  ctx.fillStyle = "rgba(0,0,0,0.55)";
+  ctx.fillStyle = "rgba(40,20,40,0.6)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "#fff";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.font = "bold 34px sans-serif";
+  ctx.fillStyle = "#fff";
+  ctx.font = `700 36px ${FONT}`;
   ctx.fillText("GAME OVER", WIDTH / 2, 220);
-  ctx.font = "24px sans-serif";
-  ctx.fillText(`SCORE ${game.score}`, WIDTH / 2, 290);
-  ctx.fillText(`BEST ${best}`, WIDTH / 2, 330);
-  ctx.font = "20px sans-serif";
+  ctx.font = `600 24px ${FONT}`;
+  ctx.fillText(`SCORE ${game.score}`, WIDTH / 2, 292);
+  ctx.fillStyle = "#ffd24c";
+  ctx.fillText(`BEST ${best}`, WIDTH / 2, 332);
+  ctx.fillStyle = "#fff";
+  ctx.font = `600 20px ${FONT}`;
   ctx.fillText("タップでリトライ", WIDTH / 2, 420);
   ctx.textAlign = "left";
 }

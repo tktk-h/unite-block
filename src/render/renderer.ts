@@ -2,6 +2,8 @@ import { GameState } from "../logic/game";
 import { EMPTY, Grid } from "../logic/board";
 import { tileColor } from "../config";
 
+const FONT = '"Fredoka", "Hiragino Maru Gothic ProN", system-ui, sans-serif';
+
 // アニメ中に盤面の代わりに描く情報
 export interface AnimView {
   grid: Grid;
@@ -24,8 +26,8 @@ export function computeLayout(
   width: number,
   height: number
 ): Layout {
-  const hudHeight = 56;
-  const trayHeight = 96;
+  const hudHeight = 60;
+  const trayHeight = 100;
   const trayY = height - trayHeight;
   const cols = state.config.cols;
   const rows = state.config.rows;
@@ -34,9 +36,29 @@ export function computeLayout(
   );
   const boardW = cellSize * cols;
   const boardX = Math.floor((width - boardW) / 2);
-  const boardY = hudHeight;
-  const holdRect = { x: 14, y: trayY + 16, w: 64, h: 64 };
+  const boardY = hudHeight + 4;
+  const holdRect = { x: 16, y: trayY + 18, w: 64, h: 64 };
   return { cellSize, boardX, boardY, hudHeight, trayY, trayHeight, holdRect };
+}
+
+// ---- color helpers ----
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function lighten(hex: string, amt: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const f = (c: number) => Math.round(c + (255 - c) * amt);
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+function darken(hex: string, amt: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const f = (c: number) => Math.round(c * (1 - amt));
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+function isLight(hex: string): boolean {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 168;
 }
 
 function drawTile(
@@ -46,23 +68,70 @@ function drawTile(
   y: number,
   size: number
 ): void {
-  const gap = 2;
-  ctx.fillStyle = tileColor(value);
-  roundRect(ctx, x + gap, y + gap, size - gap * 2, size - gap * 2, 8);
+  const gap = size * 0.07;
+  const tx = x + gap;
+  const ty = y + gap;
+  const ts = size - gap * 2;
+  const r = ts * 0.24;
+  const base = tileColor(value);
+
+  // 影付きで本体（上明るく下暗いグラデ）
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.20)";
+  ctx.shadowBlur = size * 0.12;
+  ctx.shadowOffsetY = size * 0.06;
+  const grad = ctx.createLinearGradient(tx, ty, tx, ty + ts);
+  grad.addColorStop(0, lighten(base, 0.30));
+  grad.addColorStop(0.55, base);
+  grad.addColorStop(1, darken(base, 0.10));
+  ctx.fillStyle = grad;
+  roundRect(ctx, tx, ty, ts, ts, r);
   ctx.fill();
-  // ハイランクは発光（育ちの可視化の素）
+  ctx.restore();
+
+  // 高ランクはオーラ発光
   if (value >= 64) {
     ctx.save();
-    ctx.shadowColor = tileColor(value);
-    ctx.shadowBlur = 12;
+    ctx.shadowColor = base;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = base;
+    roundRect(ctx, tx, ty, ts, ts, r);
     ctx.fill();
     ctx.restore();
   }
-  ctx.fillStyle = "#3a2b1a";
-  ctx.font = `bold ${Math.floor(size * 0.4)}px sans-serif`;
+
+  // 上面のハイライト（光沢）
+  ctx.globalAlpha = 0.38;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, tx + ts * 0.14, ty + ts * 0.1, ts * 0.72, ts * 0.26, ts * 0.14);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // 数字（明るいタイルは濃い文字、暗いタイルは白）
+  const textColor = isLight(base) ? "#6a4a1e" : "#ffffff";
+  ctx.fillStyle = textColor;
+  ctx.font = `700 ${Math.floor(ts * 0.42)}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(String(value), x + size / 2, y + size / 2 + 1);
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.22)";
+  ctx.shadowBlur = 2;
+  ctx.shadowOffsetY = 1;
+  ctx.fillText(String(value), tx + ts / 2, ty + ts / 2 + ts * 0.02);
+  ctx.restore();
+}
+
+// 空きマスの凹みソケット
+function drawSocket(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number
+): void {
+  const gap = size * 0.07;
+  ctx.fillStyle = "rgba(0,0,0,0.06)";
+  roundRect(ctx, x + gap, y + gap, size - gap * 2, size - gap * 2, size * 0.24);
+  ctx.fill();
 }
 
 export function render(
@@ -75,29 +144,56 @@ export function render(
   displayScore: number = state.score,
   anim?: AnimView
 ): void {
-  ctx.fillStyle = "#fff4e6";
+  // 背景（淡いグラデ）
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, "#fff7ee");
+  bg.addColorStop(1, "#ffe7ef");
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
+
+  const { cellSize, boardX, boardY, trayY, holdRect } = layout;
+  const rows = state.config.rows;
+  const cols = state.config.cols;
 
   // HUD
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
-  ctx.fillStyle = "#ff7a59";
-  ctx.font = "bold 22px sans-serif";
-  ctx.fillText(`SCORE ${Math.round(displayScore)}`, 14, 12);
+  ctx.fillStyle = "#9a7b86";
+  ctx.font = `600 11px ${FONT}`;
+  ctx.fillText("SCORE", 18, 12);
+  ctx.fillStyle = "#ff6f91";
+  ctx.font = `700 26px ${FONT}`;
+  ctx.fillText(`${Math.round(displayScore)}`, 18, 24);
   ctx.textAlign = "right";
-  ctx.fillStyle = "#999";
-  ctx.font = "14px sans-serif";
-  ctx.fillText(`BEST ${best}`, width - 14, 18);
+  ctx.fillStyle = "#9a7b86";
+  ctx.font = `600 11px ${FONT}`;
+  ctx.fillText("BEST", width - 18, 12);
+  ctx.fillStyle = "#c79bb0";
+  ctx.font = `700 20px ${FONT}`;
+  ctx.fillText(`${best}`, width - 18, 24);
 
-  // 盤面の枠
-  const { cellSize, boardX, boardY, trayY, holdRect } = layout;
-  const rows = state.config.rows;
-  const cols = state.config.cols;
-  ctx.fillStyle = "#ffe3c2";
-  roundRect(ctx, boardX - 4, boardY - 4, cellSize * cols + 8, cellSize * rows + 8, 12);
+  // 盤面パネル（影付き）
+  const pad = 8;
+  ctx.save();
+  ctx.shadowColor = "rgba(180,120,150,0.30)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  const panel = ctx.createLinearGradient(0, boardY, 0, boardY + rows * cellSize);
+  panel.addColorStop(0, "#ffe9d6");
+  panel.addColorStop(1, "#ffdcc4");
+  ctx.fillStyle = panel;
+  roundRect(ctx, boardX - pad, boardY - pad, cellSize * cols + pad * 2, cellSize * rows + pad * 2, 18);
   ctx.fill();
+  ctx.restore();
 
-  // タイル（アニメ中はアニメ用の盤面＋ポップ拡大、落下タイルを描く）
+  // ソケット（全マス）
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      drawSocket(ctx, boardX + c * cellSize, boardY + r * cellSize, cellSize);
+    }
+  }
+
+  // タイル（アニメ中はアニメ盤面＋ポップ拡大、落下タイルを描く）
   const drawGrid = anim ? anim.grid : state.grid;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -114,38 +210,48 @@ export function render(
     drawTile(ctx, f.value, boardX + f.col * cellSize, boardY + f.rowF * cellSize, cellSize);
   }
 
-  // トレイ: ストック | 現在 | 先読み
+  // トレイ
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
 
-  // ストック枠
-  ctx.fillStyle = "#f0e0c0";
-  roundRect(ctx, holdRect.x, holdRect.y, holdRect.w, holdRect.h, 10);
+  // ストック枠（ソケット風）
+  ctx.fillStyle = "rgba(150,110,130,0.12)";
+  roundRect(ctx, holdRect.x, holdRect.y, holdRect.w, holdRect.h, 14);
   ctx.fill();
-  ctx.fillStyle = "#b5895f";
-  ctx.font = "11px sans-serif";
+  ctx.fillStyle = "#a98a98";
+  ctx.font = `600 11px ${FONT}`;
   ctx.fillText("HOLD", holdRect.x + holdRect.w / 2, trayY + 4);
   if (state.supply.hold !== null) {
     drawTile(ctx, state.supply.hold, holdRect.x, holdRect.y, holdRect.w);
   }
 
   // 現在タイル（中央）
-  const curSize = 64;
+  const curSize = 66;
   const curX = Math.floor(width / 2 - curSize / 2);
-  const curY = trayY + 16;
-  ctx.fillStyle = "#999";
-  ctx.font = "11px sans-serif";
+  const curY = trayY + 18;
+  ctx.fillStyle = "#a98a98";
+  ctx.font = `600 11px ${FONT}`;
   ctx.fillText("NEXT", curX + curSize / 2, trayY + 4);
   drawTile(ctx, state.supply.current, curX, curY, curSize);
 
   // 先読みキュー（右側に小さく）
-  const previewSize = 34;
-  let px = width - 14 - previewSize;
-  const py = trayY + 30;
+  const previewSize = 36;
+  let px = width - 16 - previewSize;
+  const py = trayY + 34;
   for (let i = state.supply.queue.length - 1; i >= 0; i--) {
     drawTile(ctx, state.supply.queue[i], px, py, previewSize);
-    px -= previewSize + 4;
+    px -= previewSize + 6;
   }
+
+  // ビネット（最後に重ねる）
+  const vg = ctx.createRadialGradient(
+    width / 2, height * 0.42, height * 0.25,
+    width / 2, height * 0.5, height * 0.72
+  );
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(90,40,70,0.08)");
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, width, height);
 }
 
 function roundRect(
