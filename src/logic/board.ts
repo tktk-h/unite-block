@@ -1,4 +1,4 @@
-export type Cell = number; // -1 = 空, 0..n-1 = 色
+export type Cell = number; // -1 = 空, 2/4/8/... = タイル値
 export const EMPTY: Cell = -1;
 export type Grid = Cell[][]; // grid[row][col], row 0 = 上端
 
@@ -12,21 +12,14 @@ export function cloneGrid(grid: Grid): Grid {
   return grid.map((row) => row.slice());
 }
 
-export function randomColor(numColors: number, rng: () => number): Cell {
-  return Math.min(numColors - 1, Math.floor(rng() * numColors));
+// 列 col の中で一番下の空きセルの行番号。満杯なら -1。
+export function lowestEmptyRow(grid: Grid, col: number): number {
+  for (let r = grid.length - 1; r >= 0; r--) {
+    if (grid[r][col] === EMPTY) return r;
+  }
+  return -1;
 }
 
-export function isBoardEmpty(grid: Grid): boolean {
-  return grid.every((row) => row.every((c) => c === EMPTY));
-}
-
-export function createFullGrid(
-  rows: number,
-  cols: number,
-  numColors: number,
-  rng: () => number
-): Grid {
-  return Array.from({ length: rows }, () =>
-    Array.from({ length: cols }, () => randomColor(numColors, rng))
-  );
+export function isBoardFull(grid: Grid): boolean {
+  return grid.every((row) => row.every((c) => c !== EMPTY));
 }
