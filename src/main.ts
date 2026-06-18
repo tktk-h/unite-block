@@ -7,7 +7,7 @@ import { loadBest, saveBest } from "./storage";
 import { createSceneState } from "./scenes";
 import { EffectSystem } from "./effects";
 import { approach } from "./anim";
-import { initAudio, playDrop, playMerge, playCelebrate } from "./audio";
+import { initAudio, playDrop, playMerge, playCelebrate, playMilestone } from "./audio";
 import { planDrop } from "./dropplan";
 import { DropAnimator } from "./dropanim";
 
@@ -130,9 +130,11 @@ function loop(now: number) {
     animator.update(dt);
     for (const w of animator.takeShownWaves()) {
       if (!pendingEvent) continue;
-      for (const m of pendingEvent.merges.filter((mm) => mm.wave === w)) {
+      const waveMerges = pendingEvent.merges.filter((mm) => mm.wave === w);
+      for (const m of waveMerges) {
         const c = cellCenter(m.row, m.col);
         fx.spawnMerge({ value: m.value, x: c.x, y: c.y, wave: m.wave });
+        fx.spawnRing(c.x, c.y, m.value);
         // 合体に巻き込まれた各タイルの位置からも弾けさせる
         for (const [r, cc] of m.cells) {
           if (r === m.row && cc === m.col) continue; // 合体先は spawnMerge 済み
@@ -140,16 +142,34 @@ function loop(now: number) {
           fx.spawnBurst(p.x, p.y, m.value, m.wave);
         }
         playMerge(m.wave);
-        if (m.value >= 64) fx.addShake(8);
+        const tier = Math.max(0, Math.round(Math.log2(m.value)) - 4); // 32→1...
+        if (tier > 0) {
+          fx.addShake(6 + Math.min(16, tier * 4));
+          fx.addZoom(0.03 + Math.min(0.07, tier * 0.02));
+          fx.spawnFlash(0.12 + Math.min(0.3, tier * 0.08));
+        }
+      }
+      // 連鎖（2段目以降）はコンボ演出をエスカレート
+      if (w >= 1 && waveMerges.length > 0) {
+        fx.spawnComboText(`×${w + 1} CHAIN!`, w);
+        fx.spawnFlash(0.12 + 0.06 * w);
+        fx.addShake(5 + w * 2);
       }
     }
     if (!animator.active() && pendingEvent) {
       if (pendingEvent.merges.length > 0 && "vibrate" in navigator) {
-        navigator.vibrate(pendingEvent.merges.length >= 3 ? 30 : 12);
+        navigator.vibrate(pendingEvent.merges.length >= 3 ? [20, 20, 40] : 14);
       }
       if (pendingEvent.newMaxTile && game.maxTile >= 16) {
         fx.spawnCelebrate(`${game.maxTile}!`);
-        playCelebrate();
+        if (game.maxTile >= 32) {
+          fx.spawnConfetti(50);
+          fx.spawnFlash(0.5, "#fff0a0");
+          fx.addShake(10);
+          playMilestone(game.maxTile);
+        } else {
+          playCelebrate();
+        }
       }
       pendingEvent = null;
       endGameIfOver();
@@ -157,10 +177,15 @@ function loop(now: number) {
   }
 
   fx.update(dt);
-  displayScore = approach(displayScore, game.score, dt, 12);
+  displayScore = approach(displayScore, game.score, dt, 16);
 
   const s = fx.shakeOffset();
+  const z = fx.zoomScale();
   ctx.save();
+  // ズームパンチ（中心基準）＋シェイク
+  ctx.translate(WIDTH / 2, HEIGHT / 2);
+  ctx.scale(z, z);
+  ctx.translate(-WIDTH / 2, -HEIGHT / 2);
   ctx.translate(s.x, s.y);
   const animView = animator.active()
     ? {
@@ -170,7 +195,7 @@ function loop(now: number) {
       }
     : undefined;
   render(ctx, game, best, layout, WIDTH, HEIGHT, displayScore, animView);
-  fx.draw(ctx, WIDTH);
+  fx.draw(ctx, WIDTH, HEIGHT);
   ctx.restore();
 
   if (scenes.scene === "result") drawResult();

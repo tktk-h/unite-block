@@ -43,7 +43,11 @@ export function playDrop(): void {
 }
 
 export function playMerge(wave: number): void {
-  blip(mergeFrequency(wave), 140, "triangle", 0.18);
+  // 連鎖が進むほど明るく・分厚く（音程ラダー＋倍音）
+  const f = mergeFrequency(wave);
+  const gain = 0.18 + Math.min(0.18, wave * 0.03);
+  blip(f, 150, "triangle", gain);
+  if (wave >= 2) blip(f * 2, 120, "sine", 0.06 + wave * 0.01); // 上の倍音
 }
 
 export function playCelebrate(): void {
@@ -51,4 +55,21 @@ export function playCelebrate(): void {
   [0, 4, 7, 12].forEach((semi, i) => {
     setTimeout(() => blip(BASE_FREQ * Math.pow(2, semi / 12), 220, "triangle", 0.2), i * 70);
   });
+}
+
+// 大台到達の豪華なコード（同時発音＋上行アルペジオ）。
+export function playMilestone(value: number): void {
+  const tier = Math.max(0, Math.round(Math.log2(value)) - 4); // 16→0, 32→1, ...
+  // メジャーコードを一斉に
+  [0, 4, 7, 12].forEach((semi) =>
+    blip(BASE_FREQ * Math.pow(2, semi / 12), 600, "triangle", 0.16)
+  );
+  // 上行アルペジオでキラキラ感（tier が高いほど長く）
+  const notes = [12, 16, 19, 24, 28, 31];
+  for (let i = 0; i <= Math.min(notes.length - 1, 3 + tier); i++) {
+    setTimeout(
+      () => blip(BASE_FREQ * Math.pow(2, notes[i] / 12), 220, "sine", 0.14),
+      i * 60
+    );
+  }
 }

@@ -103,7 +103,7 @@ export class DropAnimator {
     if (!this.active()) return map;
     const p = this.phases[this.idx];
     const k = Math.sin(Math.min(1, this.t / p.dur) * Math.PI); // 0→1→0
-    for (const [r, c] of p.pops) map.set(`${r},${c}`, 1 + 0.3 * k);
+    for (const [r, c] of p.pops) map.set(`${r},${c}`, 1 + 0.55 * k);
     return map;
   }
 

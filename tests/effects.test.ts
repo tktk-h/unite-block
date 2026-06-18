@@ -18,4 +18,15 @@ describe("EffectSystem", () => {
     for (let i = 0; i < 200; i++) fx.update(16);
     expect(fx.shakeOffset().mag).toBe(0);
   });
+
+  it("decays flash and zoom back to zero", () => {
+    const fx = new EffectSystem();
+    fx.spawnFlash(0.5);
+    fx.addZoom(0.1);
+    expect(fx.flashValue()).toBeGreaterThan(0);
+    expect(fx.zoomScale()).toBeGreaterThan(1);
+    for (let i = 0; i < 200; i++) fx.update(16);
+    expect(fx.flashValue()).toBe(0);
+    expect(fx.zoomScale()).toBe(1);
+  });
 });
