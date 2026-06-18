@@ -1,22 +1,6 @@
 import { GameState } from "./logic/game";
 import { Layout } from "./render/renderer";
 
-// キャンバス上の座標 → グリッド座標。盤面外なら null。
-export function pointToCell(
-  px: number,
-  py: number,
-  state: GameState,
-  layout: Layout
-): { row: number; col: number } | null {
-  const { cellSize, boardX, boardY } = layout;
-  const col = Math.floor((px - boardX) / cellSize);
-  const row = Math.floor((py - boardY) / cellSize);
-  if (row < 0 || row >= state.config.rows) return null;
-  if (col < 0 || col >= state.config.cols) return null;
-  return { row, col };
-}
-
-// canvas のクリック座標をデバイスピクセル比込みで取得
 export function canvasPoint(
   canvas: HTMLCanvasElement,
   ev: PointerEvent
@@ -28,4 +12,26 @@ export function canvasPoint(
     x: (ev.clientX - rect.left) * scaleX,
     y: (ev.clientY - rect.top) * scaleY,
   };
+}
+
+// 盤面のタップ位置から列番号を返す。盤面外なら null。
+export function pointToColumn(
+  px: number,
+  py: number,
+  state: GameState,
+  layout: Layout
+): number | null {
+  const { cellSize, boardX, boardY } = layout;
+  const rows = state.config.rows;
+  const cols = state.config.cols;
+  if (py < boardY || py > boardY + rows * cellSize) return null;
+  const col = Math.floor((px - boardX) / cellSize);
+  if (col < 0 || col >= cols) return null;
+  return col;
+}
+
+// ストック枠をタップしたか。
+export function isHoldTap(px: number, py: number, layout: Layout): boolean {
+  const r = layout.holdRect;
+  return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
 }
