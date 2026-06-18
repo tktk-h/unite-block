@@ -64,7 +64,8 @@ export function render(
   best: number,
   layout: Layout,
   width: number,
-  height: number
+  height: number,
+  displayScore: number = state.score
 ): void {
   ctx.fillStyle = "#fff4e6";
   ctx.fillRect(0, 0, width, height);
@@ -74,7 +75,7 @@ export function render(
   ctx.textAlign = "left";
   ctx.fillStyle = "#ff7a59";
   ctx.font = "bold 22px sans-serif";
-  ctx.fillText(`SCORE ${state.score}`, 14, 12);
+  ctx.fillText(`SCORE ${Math.round(displayScore)}`, 14, 12);
   ctx.textAlign = "right";
   ctx.fillStyle = "#999";
   ctx.font = "14px sans-serif";
