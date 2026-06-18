@@ -1,7 +1,6 @@
-import { GameState } from "../logic/game";
+import { GameState, currentMultiplier } from "../logic/game";
 import { EMPTY } from "../logic/board";
 import { PALETTE } from "../config";
-import { feverActive } from "../logic/fever";
 
 export interface Layout {
   cellSize: number;
@@ -35,8 +34,7 @@ export function render(
   width: number,
   height: number
 ): void {
-  // 背景（フィーバー中は色を変える）
-  ctx.fillStyle = feverActive(state.fever) ? "#fff0f5" : "#fff4e6";
+  ctx.fillStyle = "#fff4e6";
   ctx.fillRect(0, 0, width, height);
 
   // HUD
@@ -49,28 +47,16 @@ export function render(
   ctx.font = "14px sans-serif";
   ctx.fillText(`BEST ${best}`, 14, 40);
 
-  // 残り時間（残りが少ないと赤く警告）
-  const secsLeft = Math.ceil(state.timeLeftMs / 1000);
+  // コンボ倍率（消し続けるほど伸びる）
+  const mult = currentMultiplier(state);
   ctx.textAlign = "right";
-  ctx.fillStyle = secsLeft <= 10 ? "#ff2d95" : "#ff7a59";
+  ctx.fillStyle = mult >= 2 ? "#ff2d95" : "#ffb000";
   ctx.font = "bold 26px sans-serif";
-  ctx.fillText(`${secsLeft}`, width - 14, 10);
+  ctx.fillText(`×${mult.toFixed(2)}`, width - 14, 10);
   ctx.fillStyle = "#999";
   ctx.font = "12px sans-serif";
-  ctx.fillText("TIME", width - 14, 40);
+  ctx.fillText("COMBO", width - 14, 42);
   ctx.textAlign = "left";
-
-  // フィーバーゲージ（HUD下の細いバー）
-  const gaugeW = width - 28;
-  const gaugeX = 14;
-  const gaugeY = 58;
-  ctx.fillStyle = "#f0e0c0";
-  ctx.fillRect(gaugeX, gaugeY, gaugeW, 8);
-  const ratio = feverActive(state.fever)
-    ? 1
-    : Math.min(1, state.fever.gauge / state.config.feverMax);
-  ctx.fillStyle = feverActive(state.fever) ? "#ff2d95" : "#ffd24c";
-  ctx.fillRect(gaugeX, gaugeY, gaugeW * ratio, 8);
 
   // 盤面
   const { cellSize, boardX, boardY } = layout;

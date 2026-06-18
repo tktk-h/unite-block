@@ -1,5 +1,5 @@
 import { DEFAULT_CONFIG } from "./config";
-import { createGame, tapCell, tick, GameState } from "./logic/game";
+import { createGame, tapCell, GameState } from "./logic/game";
 import { computeLayout, render, Layout } from "./render/renderer";
 import { pointToCell, canvasPoint } from "./input";
 import { loadBest, saveBest } from "./storage";
@@ -23,6 +23,15 @@ function startGame() {
   scenes.scene = "play";
 }
 
+function endGameIfOver() {
+  if (!game.over) return;
+  if (game.score > best) {
+    best = game.score;
+    saveBest(best);
+  }
+  scenes.scene = "result";
+}
+
 function drawTitle() {
   ctx.fillStyle = "#fff4e6";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -33,7 +42,7 @@ function drawTitle() {
   ctx.fillText("Chain Pop", WIDTH / 2, 200);
   ctx.font = "20px sans-serif";
   ctx.fillStyle = "#333";
-  ctx.fillText("90秒スコアアタック", WIDTH / 2, 300);
+  ctx.fillText("同じ色をまとめて消そう", WIDTH / 2, 300);
   ctx.fillText("タップでスタート", WIDTH / 2, 336);
   ctx.fillStyle = "#999";
   ctx.font = "16px sans-serif";
@@ -48,12 +57,12 @@ function drawResult() {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = "bold 34px sans-serif";
-  ctx.fillText("GAME OVER", WIDTH / 2, 220);
+  ctx.fillText(game.cleared ? "全消し！" : "GAME OVER", WIDTH / 2, 210);
   ctx.font = "24px sans-serif";
-  ctx.fillText(`SCORE ${game.score}`, WIDTH / 2, 290);
-  ctx.fillText(`BEST ${best}`, WIDTH / 2, 330);
+  ctx.fillText(`SCORE ${game.score}`, WIDTH / 2, 280);
+  ctx.fillText(`BEST ${best}`, WIDTH / 2, 320);
   ctx.font = "20px sans-serif";
-  ctx.fillText("タップでリトライ", WIDTH / 2, 420);
+  ctx.fillText("タップでリトライ", WIDTH / 2, 410);
   ctx.textAlign = "left";
 }
 
@@ -70,36 +79,23 @@ canvas.addEventListener("pointerdown", (ev) => {
   if (scenes.scene === "play") {
     const cell = pointToCell(p.x, p.y, game, layout);
     if (cell) {
-      // event は消したセル・獲得点・フィーバー発火を含む。Phase 2 の演出で購読する。
+      // event は消したセル・獲得点・倍率・全消し情報を含む。Phase 2 の演出で購読する。
       const { event } = tapCell(game, cell.row, cell.col);
       void event;
+      endGameIfOver();
     }
   }
 });
 
-let lastTime = performance.now();
-function loop(now: number) {
-  // タブ復帰などで巨大な dt が来てもロジックを壊さないよう上限を設ける
-  const dt = Math.min(now - lastTime, 100);
-  lastTime = now;
-
-  if (scenes.scene === "play") {
-    tick(game, dt);
-    render(ctx, game, best, layout, WIDTH, HEIGHT);
-    if (game.over) {
-      if (game.score > best) {
-        best = game.score;
-        saveBest(best);
-      }
-      scenes.scene = "result";
-    }
-  } else if (scenes.scene === "title") {
+function loop() {
+  if (scenes.scene === "title") {
     drawTitle();
+  } else if (scenes.scene === "play") {
+    render(ctx, game, best, layout, WIDTH, HEIGHT);
   } else if (scenes.scene === "result") {
     render(ctx, game, best, layout, WIDTH, HEIGHT);
     drawResult();
   }
-
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

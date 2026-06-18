@@ -16,6 +16,10 @@ export function randomColor(numColors: number, rng: () => number): Cell {
   return Math.min(numColors - 1, Math.floor(rng() * numColors));
 }
 
+export function isBoardEmpty(grid: Grid): boolean {
+  return grid.every((row) => row.every((c) => c === EMPTY));
+}
+
 export function createFullGrid(
   rows: number,
   cols: number,

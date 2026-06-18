@@ -5,6 +5,7 @@ import {
   cloneGrid,
   randomColor,
   createFullGrid,
+  isBoardEmpty,
 } from "../src/logic/board";
 
 describe("board", () => {
@@ -32,5 +33,10 @@ describe("board", () => {
     expect(g.length).toBe(4);
     expect(g[0].length).toBe(3);
     expect(g.flat().every((c) => c !== EMPTY)).toBe(true);
+  });
+
+  it("isBoardEmpty is true only when every cell is EMPTY", () => {
+    expect(isBoardEmpty(createEmptyGrid(2, 2))).toBe(true);
+    expect(isBoardEmpty([[EMPTY, 1]])).toBe(false);
   });
 });

@@ -15,7 +15,8 @@ describe("config", () => {
     expect(DEFAULT_CONFIG.scoreExponent).toBeGreaterThan(1);
   });
 
-  it("has a positive game duration", () => {
-    expect(DEFAULT_CONFIG.gameDurationMs).toBeGreaterThan(0);
+  it("has a positive combo factor and full-clear bonus", () => {
+    expect(DEFAULT_CONFIG.comboFactor).toBeGreaterThan(0);
+    expect(DEFAULT_CONFIG.fullClearBonus).toBeGreaterThan(0);
   });
 });
