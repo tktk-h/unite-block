@@ -1,5 +1,5 @@
 import { GameConfig } from "../config";
-import { EMPTY, Grid } from "./board";
+import { EMPTY, Grid, cloneGrid } from "./board";
 import { findCluster, Coord } from "./clusters";
 import { applyGravity } from "./gravity";
 
@@ -34,7 +34,8 @@ export interface MergeResult {
 export function resolveMerges(
   grid: Grid,
   cfg: GameConfig,
-  preferred: Coord | null = null
+  preferred: Coord | null = null,
+  snapshots?: Grid[]
 ): MergeResult {
   let gained = 0;
   const merges: { value: number; row: number; col: number; wave: number }[] = [];
@@ -74,6 +75,7 @@ export function resolveMerges(
     }
 
     applyGravity(grid);
+    if (snapshots) snapshots.push(cloneGrid(grid));
     wave++;
   }
 

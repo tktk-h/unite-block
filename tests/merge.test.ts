@@ -65,6 +65,21 @@ describe("resolveMerges", () => {
     expect(g).toEqual([[EMPTY, 4]]); // 落とした列に合体タイルが残る
   });
 
+  it("records a board snapshot after each cascade wave when asked", () => {
+    const g: Grid = [
+      [4],
+      [2],
+      [2],
+    ];
+    const snaps: Grid[] = [];
+    resolveMerges(g, cfg, null, snaps);
+    // wave0 後と wave1 後の2スナップショット
+    expect(snaps.length).toBe(2);
+    expect(snaps[0]).toEqual([[EMPTY], [EMPTY], [4]]); // 2+2→4 落下後
+    expect(snaps[1]).toEqual([[EMPTY], [EMPTY], [8]]); // 4+4→8 落下後
+    expect(snaps[0]).not.toBe(g);
+  });
+
   it("tags each merge event with its cascade wave", () => {
     const g: Grid = [
       [4],
