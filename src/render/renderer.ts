@@ -1,12 +1,15 @@
-import { GameState, currentMultiplier } from "../logic/game";
+import { GameState } from "../logic/game";
 import { EMPTY } from "../logic/board";
-import { PALETTE } from "../config";
+import { tileColor } from "../config";
 
 export interface Layout {
   cellSize: number;
   boardX: number;
   boardY: number;
   hudHeight: number;
+  trayY: number;
+  trayHeight: number;
+  holdRect: { x: number; y: number; w: number; h: number };
 }
 
 export function computeLayout(
@@ -14,16 +17,45 @@ export function computeLayout(
   width: number,
   height: number
 ): Layout {
-  const hudHeight = 70;
+  const hudHeight = 56;
+  const trayHeight = 96;
+  const trayY = height - trayHeight;
   const cols = state.config.cols;
   const rows = state.config.rows;
   const cellSize = Math.floor(
-    Math.min(width / cols, (height - hudHeight) / rows)
+    Math.min(width / cols, (trayY - hudHeight) / rows)
   );
   const boardW = cellSize * cols;
   const boardX = Math.floor((width - boardW) / 2);
   const boardY = hudHeight;
-  return { cellSize, boardX, boardY, hudHeight };
+  const holdRect = { x: 14, y: trayY + 16, w: 64, h: 64 };
+  return { cellSize, boardX, boardY, hudHeight, trayY, trayHeight, holdRect };
+}
+
+function drawTile(
+  ctx: CanvasRenderingContext2D,
+  value: number,
+  x: number,
+  y: number,
+  size: number
+): void {
+  const gap = 2;
+  ctx.fillStyle = tileColor(value);
+  roundRect(ctx, x + gap, y + gap, size - gap * 2, size - gap * 2, 8);
+  ctx.fill();
+  // ハイランクは発光（育ちの可視化の素）
+  if (value >= 64) {
+    ctx.save();
+    ctx.shadowColor = tileColor(value);
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = "#3a2b1a";
+  ctx.font = `bold ${Math.floor(size * 0.4)}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(value), x + size / 2, y + size / 2 + 1);
 }
 
 export function render(
@@ -43,34 +75,59 @@ export function render(
   ctx.fillStyle = "#ff7a59";
   ctx.font = "bold 22px sans-serif";
   ctx.fillText(`SCORE ${state.score}`, 14, 12);
+  ctx.textAlign = "right";
   ctx.fillStyle = "#999";
   ctx.font = "14px sans-serif";
-  ctx.fillText(`BEST ${best}`, 14, 40);
+  ctx.fillText(`BEST ${best}`, width - 14, 18);
 
-  // コンボ倍率（消し続けるほど伸びる）
-  const mult = currentMultiplier(state);
-  ctx.textAlign = "right";
-  ctx.fillStyle = mult >= 2 ? "#ff2d95" : "#ffb000";
-  ctx.font = "bold 26px sans-serif";
-  ctx.fillText(`×${mult.toFixed(2)}`, width - 14, 10);
-  ctx.fillStyle = "#999";
-  ctx.font = "12px sans-serif";
-  ctx.fillText("COMBO", width - 14, 42);
-  ctx.textAlign = "left";
+  // 盤面の枠
+  const { cellSize, boardX, boardY, trayY, holdRect } = layout;
+  const rows = state.config.rows;
+  const cols = state.config.cols;
+  ctx.fillStyle = "#ffe3c2";
+  roundRect(ctx, boardX - 4, boardY - 4, cellSize * cols + 8, cellSize * rows + 8, 12);
+  ctx.fill();
 
-  // 盤面
-  const { cellSize, boardX, boardY } = layout;
-  const gap = 2;
-  for (let r = 0; r < state.config.rows; r++) {
-    for (let c = 0; c < state.config.cols; c++) {
-      const cell = state.grid[r][c];
-      if (cell === EMPTY) continue;
-      const x = boardX + c * cellSize;
-      const y = boardY + r * cellSize;
-      ctx.fillStyle = PALETTE[cell % PALETTE.length];
-      roundRect(ctx, x + gap, y + gap, cellSize - gap * 2, cellSize - gap * 2, 8);
-      ctx.fill();
+  // タイル
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v = state.grid[r][c];
+      if (v === EMPTY) continue;
+      drawTile(ctx, v, boardX + c * cellSize, boardY + r * cellSize, cellSize);
     }
+  }
+
+  // トレイ: ストック | 現在 | 先読み
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+
+  // ストック枠
+  ctx.fillStyle = "#f0e0c0";
+  roundRect(ctx, holdRect.x, holdRect.y, holdRect.w, holdRect.h, 10);
+  ctx.fill();
+  ctx.fillStyle = "#b5895f";
+  ctx.font = "11px sans-serif";
+  ctx.fillText("HOLD", holdRect.x + holdRect.w / 2, trayY + 4);
+  if (state.supply.hold !== null) {
+    drawTile(ctx, state.supply.hold, holdRect.x, holdRect.y, holdRect.w);
+  }
+
+  // 現在タイル（中央）
+  const curSize = 64;
+  const curX = Math.floor(width / 2 - curSize / 2);
+  const curY = trayY + 16;
+  ctx.fillStyle = "#999";
+  ctx.font = "11px sans-serif";
+  ctx.fillText("NEXT", curX + curSize / 2, trayY + 4);
+  drawTile(ctx, state.supply.current, curX, curY, curSize);
+
+  // 先読みキュー（右側に小さく）
+  const previewSize = 34;
+  let px = width - 14 - previewSize;
+  const py = trayY + 30;
+  for (let i = state.supply.queue.length - 1; i >= 0; i--) {
+    drawTile(ctx, state.supply.queue[i], px, py, previewSize);
+    px -= previewSize + 4;
   }
 }
 
