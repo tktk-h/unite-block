@@ -4,6 +4,9 @@ import { computeLayout, render, Layout } from "./render/renderer";
 import { canvasPoint, pointToColumn, isHoldTap } from "./input";
 import { loadBest, saveBest } from "./storage";
 import { createSceneState } from "./scenes";
+import { EffectSystem } from "./effects";
+import { approach } from "./anim";
+import { initAudio, playDrop, playMerge, playCelebrate } from "./audio";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
@@ -16,10 +19,13 @@ const scenes = createSceneState();
 let best = loadBest();
 let game: GameState = createGame(DEFAULT_CONFIG, Math.random);
 let layout: Layout = computeLayout(game, WIDTH, HEIGHT);
+const fx = new EffectSystem();
+let displayScore = 0;
 
 function startGame() {
   game = createGame(DEFAULT_CONFIG, Math.random);
   layout = computeLayout(game, WIDTH, HEIGHT);
+  displayScore = 0;
   scenes.scene = "play";
 }
 
@@ -67,6 +73,7 @@ function drawResult() {
 }
 
 canvas.addEventListener("pointerdown", (ev) => {
+  initAudio(); // ユーザー操作で音声を有効化
   const p = canvasPoint(canvas, ev);
   if (scenes.scene === "title" || scenes.scene === "result") {
     startGame();
@@ -80,20 +87,45 @@ canvas.addEventListener("pointerdown", (ev) => {
     const col = pointToColumn(p.x, p.y, game, layout);
     if (col !== null) {
       const { event } = dropInColumn(game, col);
-      void event; // Phase 2 の演出で購読する
+      if (event) {
+        playDrop();
+        for (const m of event.merges) {
+          const x = layout.boardX + m.col * layout.cellSize + layout.cellSize / 2;
+          const y = layout.boardY + m.row * layout.cellSize + layout.cellSize / 2;
+          fx.spawnMerge({ value: m.value, x, y, wave: m.wave });
+          playMerge(m.wave);
+          if (m.value >= 64) fx.addShake(8);
+        }
+        if (event.merges.length > 0 && "vibrate" in navigator) {
+          navigator.vibrate(event.merges.length >= 3 ? 30 : 12);
+        }
+        if (event.newMaxTile && game.maxTile >= 16) {
+          fx.spawnCelebrate(`${game.maxTile}!`);
+          playCelebrate();
+        }
+      }
       endGameIfOver();
     }
   }
 });
 
-function loop() {
+let last = performance.now();
+function loop(now: number) {
+  const dt = Math.min(now - last, 100);
+  last = now;
+
   if (scenes.scene === "title") {
     drawTitle();
-  } else if (scenes.scene === "play") {
-    render(ctx, game, best, layout, WIDTH, HEIGHT);
-  } else if (scenes.scene === "result") {
-    render(ctx, game, best, layout, WIDTH, HEIGHT);
-    drawResult();
+  } else {
+    fx.update(dt);
+    displayScore = approach(displayScore, game.score, dt, 12);
+    const s = fx.shakeOffset();
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    render(ctx, game, best, layout, WIDTH, HEIGHT, displayScore);
+    fx.draw(ctx, WIDTH);
+    ctx.restore();
+    if (scenes.scene === "result") drawResult();
   }
   requestAnimationFrame(loop);
 }
