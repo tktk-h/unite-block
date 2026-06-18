@@ -75,8 +75,10 @@ describe("resolveMerges", () => {
     resolveMerges(g, cfg, null, snaps);
     // wave0 後と wave1 後の2スナップショット
     expect(snaps.length).toBe(2);
-    expect(snaps[0]).toEqual([[EMPTY], [EMPTY], [4]]); // 2+2→4 落下後
-    expect(snaps[1]).toEqual([[EMPTY], [EMPTY], [8]]); // 4+4→8 落下後
+    // wave0: 下の 2+2→4、上の 4 が落下 → 4 が2つ
+    expect(snaps[0]).toEqual([[EMPTY], [4], [4]]);
+    // wave1: 4+4→8
+    expect(snaps[1]).toEqual([[EMPTY], [EMPTY], [8]]);
     expect(snaps[0]).not.toBe(g);
   });
 

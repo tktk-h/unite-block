@@ -1,5 +1,6 @@
 import { DEFAULT_CONFIG } from "./config";
-import { createGame, dropInColumn, hold, GameState } from "./logic/game";
+import { createGame, dropInColumn, hold, GameState, DropEvent } from "./logic/game";
+import { cloneGrid, lowestEmptyRow } from "./logic/board";
 import { computeLayout, render, Layout } from "./render/renderer";
 import { canvasPoint, pointToColumn, isHoldTap } from "./input";
 import { loadBest, saveBest } from "./storage";
@@ -7,6 +8,8 @@ import { createSceneState } from "./scenes";
 import { EffectSystem } from "./effects";
 import { approach } from "./anim";
 import { initAudio, playDrop, playMerge, playCelebrate } from "./audio";
+import { planDrop } from "./dropplan";
+import { DropAnimator } from "./dropanim";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
@@ -20,12 +23,15 @@ let best = loadBest();
 let game: GameState = createGame(DEFAULT_CONFIG, Math.random);
 let layout: Layout = computeLayout(game, WIDTH, HEIGHT);
 const fx = new EffectSystem();
+const animator = new DropAnimator();
+let pendingEvent: DropEvent | null = null;
 let displayScore = 0;
 
 function startGame() {
   game = createGame(DEFAULT_CONFIG, Math.random);
   layout = computeLayout(game, WIDTH, HEIGHT);
   displayScore = 0;
+  pendingEvent = null;
   scenes.scene = "play";
 }
 
@@ -36,6 +42,13 @@ function endGameIfOver() {
     saveBest(best);
   }
   scenes.scene = "result";
+}
+
+function cellCenter(row: number, col: number): { x: number; y: number } {
+  return {
+    x: layout.boardX + col * layout.cellSize + layout.cellSize / 2,
+    y: layout.boardY + row * layout.cellSize + layout.cellSize / 2,
+  };
 }
 
 function drawTitle() {
@@ -80,31 +93,23 @@ canvas.addEventListener("pointerdown", (ev) => {
     return;
   }
   if (scenes.scene === "play") {
+    if (animator.active()) return; // アニメ中は入力ロック
     if (isHoldTap(p.x, p.y, layout)) {
       hold(game);
       return;
     }
     const col = pointToColumn(p.x, p.y, game, layout);
-    if (col !== null) {
-      const { event } = dropInColumn(game, col);
-      if (event) {
-        playDrop();
-        for (const m of event.merges) {
-          const x = layout.boardX + m.col * layout.cellSize + layout.cellSize / 2;
-          const y = layout.boardY + m.row * layout.cellSize + layout.cellSize / 2;
-          fx.spawnMerge({ value: m.value, x, y, wave: m.wave });
-          playMerge(m.wave);
-          if (m.value >= 64) fx.addShake(8);
-        }
-        if (event.merges.length > 0 && "vibrate" in navigator) {
-          navigator.vibrate(event.merges.length >= 3 ? 30 : 12);
-        }
-        if (event.newMaxTile && game.maxTile >= 16) {
-          fx.spawnCelebrate(`${game.maxTile}!`);
-          playCelebrate();
-        }
-      }
-      endGameIfOver();
+    if (col === null) return;
+    const before = cloneGrid(game.grid);
+    const row = lowestEmptyRow(before, col);
+    if (row < 0) return; // 満杯列は無視
+    const value = game.supply.current;
+    const { event } = dropInColumn(game, col); // 実状態は即更新
+    if (event) {
+      const dplan = planDrop(before, col, row, value, DEFAULT_CONFIG);
+      animator.start(dplan, col, row, value);
+      playDrop();
+      pendingEvent = event; // 演出はアニメの各wave表示に同期して発火
     }
   }
 });
@@ -116,17 +121,53 @@ function loop(now: number) {
 
   if (scenes.scene === "title") {
     drawTitle();
-  } else {
-    fx.update(dt);
-    displayScore = approach(displayScore, game.score, dt, 12);
-    const s = fx.shakeOffset();
-    ctx.save();
-    ctx.translate(s.x, s.y);
-    render(ctx, game, best, layout, WIDTH, HEIGHT, displayScore);
-    fx.draw(ctx, WIDTH);
-    ctx.restore();
-    if (scenes.scene === "result") drawResult();
+    requestAnimationFrame(loop);
+    return;
   }
+
+  // アニメ駆動：表示された wave に合わせて演出・音を発火
+  if (animator.active()) {
+    animator.update(dt);
+    for (const w of animator.takeShownWaves()) {
+      if (!pendingEvent) continue;
+      for (const m of pendingEvent.merges.filter((mm) => mm.wave === w)) {
+        const c = cellCenter(m.row, m.col);
+        fx.spawnMerge({ value: m.value, x: c.x, y: c.y, wave: m.wave });
+        playMerge(m.wave);
+        if (m.value >= 64) fx.addShake(8);
+      }
+    }
+    if (!animator.active() && pendingEvent) {
+      if (pendingEvent.merges.length > 0 && "vibrate" in navigator) {
+        navigator.vibrate(pendingEvent.merges.length >= 3 ? 30 : 12);
+      }
+      if (pendingEvent.newMaxTile && game.maxTile >= 16) {
+        fx.spawnCelebrate(`${game.maxTile}!`);
+        playCelebrate();
+      }
+      pendingEvent = null;
+      endGameIfOver();
+    }
+  }
+
+  fx.update(dt);
+  displayScore = approach(displayScore, game.score, dt, 12);
+
+  const s = fx.shakeOffset();
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  const animView = animator.active()
+    ? {
+        grid: animator.drawGrid(),
+        scales: animator.cellScales(),
+        falling: animator.fallingTile(),
+      }
+    : undefined;
+  render(ctx, game, best, layout, WIDTH, HEIGHT, displayScore, animView);
+  fx.draw(ctx, WIDTH);
+  ctx.restore();
+
+  if (scenes.scene === "result") drawResult();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
