@@ -104,6 +104,15 @@ describe("resolveMerges", () => {
     expect(waves).toEqual([0, 1]);
   });
 
+  it("in a cascade, the result lands on the newly-created tile, not the old one", () => {
+    // [4, 2, 2] の col1 に落とした想定（preferred=[0,1]）
+    // wave0: 2+2→4 が col1（新規, 既存4=col0 の右）に出来る
+    // wave1: 新規4(col1) と 既存4(col0) が合体 → 新規側 col1 に 8
+    const g: Grid = [[4, 2, 2]];
+    resolveMerges(g, cfg, [0, 1]);
+    expect(g).toEqual([[EMPTY, 8, EMPTY]]);
+  });
+
   it("returns gained 0 and no change when there is nothing to merge", () => {
     const g: Grid = [
       [2, 4],
