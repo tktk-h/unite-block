@@ -1,92 +1,79 @@
 import { GameConfig } from "../config";
-import { Grid, createFullGrid, isBoardEmpty, EMPTY } from "./board";
-import { findCluster, hasMoves, Coord } from "./clusters";
-import { applyGravity } from "./gravity";
-import { collapseColumns } from "./collapse";
-import { clusterScore } from "./score";
+import { Grid, createEmptyGrid, lowestEmptyRow, isBoardFull } from "./board";
+import { resolveMerges } from "./merge";
+import { Supply, createSupply, advance, swapHold } from "./queue";
 
 export interface GameState {
   grid: Grid;
   score: number;
-  combo: number; // 累積コンボ（消したセル数の合計）。倍率の素
+  supply: Supply;
+  maxTile: number;
   over: boolean;
-  cleared: boolean; // 盤面を全消しして終わったか
   config: GameConfig;
   rng: () => number;
 }
 
-export interface ClearEvent {
-  cells: Coord[];
+export interface DropEvent {
+  column: number;
+  landedRow: number;
   gained: number;
-  multiplier: number;
-  combo: number;
-  fullClear: boolean;
-}
-
-// 現在のスコア倍率（1 + 累積コンボ × comboFactor）。
-export function currentMultiplier(state: GameState): number {
-  return 1 + state.combo * state.config.comboFactor;
+  merges: { value: number; row: number; col: number }[];
+  newMaxTile: boolean;
 }
 
 export function createGame(cfg: GameConfig, rng: () => number): GameState {
-  const grid = createFullGrid(cfg.rows, cfg.cols, cfg.colors, rng);
   return {
-    grid,
+    grid: createEmptyGrid(cfg.rows, cfg.cols),
     score: 0,
-    combo: 0,
-    over: !hasMoves(grid, cfg.minCluster),
-    cleared: false,
+    supply: createSupply(cfg, rng),
+    maxTile: 0,
+    over: false,
     config: cfg,
     rng,
   };
 }
 
 /**
- * 指定セルの同色クラスタを消し、得点（指数 × コンボ倍率）を加える。
- * 消去後は重力で下に詰め、空いた列を左に詰める（補充はしない）。
- * 消せる塊が無くなったら終了。全消しならボーナス。
- * 注意: `state` をその場で書き換える（破壊的更新）。返す `state` は同じオブジェクト。
+ * 現在タイルを列 col に落とし、合体＆カスケードを解決する。
+ * 列が満杯なら何もせず event=null（UIは無視＝別の列を選ぶ）。
+ * 注意: `state` を破壊的更新する。返す `state` は同じオブジェクト。
  */
-export function tapCell(
+export function dropInColumn(
   state: GameState,
-  row: number,
   col: number
-): { state: GameState; event: ClearEvent | null } {
+): { state: GameState; event: DropEvent | null } {
   if (state.over) return { state, event: null };
-  const cluster = findCluster(state.grid, row, col);
-  if (cluster.length < state.config.minCluster) {
-    return { state, event: null };
-  }
+  const row = lowestEmptyRow(state.grid, col);
+  if (row < 0) return { state, event: null };
 
-  for (const [r, c] of cluster) {
-    state.grid[r][c] = EMPTY;
-  }
-  applyGravity(state.grid);
-  collapseColumns(state.grid);
+  state.grid[row][col] = state.supply.current;
+  const result = resolveMerges(state.grid, state.config);
+  state.score += result.gained;
 
-  // コンボを伸ばしてから倍率を反映（消し続けるほどスコアが伸びる）
-  state.combo += cluster.length;
-  const multiplier = currentMultiplier(state);
-  const gained = Math.round(clusterScore(cluster.length, state.config) * multiplier);
-  state.score += gained;
+  const newMaxTile = result.maxTile > state.maxTile;
+  if (newMaxTile) state.maxTile = result.maxTile;
 
-  const fullClear = isBoardEmpty(state.grid);
-  if (fullClear) {
-    state.score += state.config.fullClearBonus;
-    state.cleared = true;
-    state.over = true;
-  } else if (!hasMoves(state.grid, state.config.minCluster)) {
-    state.over = true;
-  }
+  state.supply = advance(state.supply, state.config, state.rng);
+  state.over = isBoardFull(state.grid);
 
   return {
     state,
     event: {
-      cells: cluster,
-      gained,
-      multiplier,
-      combo: state.combo,
-      fullClear,
+      column: col,
+      landedRow: row,
+      gained: result.gained,
+      merges: result.merges,
+      newMaxTile,
     },
   };
+}
+
+/**
+ * 現在タイルをストック枠と入れ替える。盤面は変えない。
+ * 注意: `state` を破壊的更新する。
+ */
+export function hold(state: GameState): { state: GameState } {
+  if (state.over) return { state };
+  state.supply = swapHold(state.supply, state.config, state.rng);
+  return { state };
 }
