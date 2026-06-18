@@ -47,7 +47,8 @@ export function dropInColumn(
   if (row < 0) return { state, event: null };
 
   state.grid[row][col] = state.supply.current;
-  const result = resolveMerges(state.grid, state.config);
+  // 落としたセルに寄せて合体する（横並びは落とした列側に残る）
+  const result = resolveMerges(state.grid, state.config, [row, col]);
   state.score += result.gained;
 
   const newMaxTile = result.maxTile > state.maxTile;

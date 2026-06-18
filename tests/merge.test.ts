@@ -53,6 +53,18 @@ describe("resolveMerges", () => {
     expect(result.maxTile).toBe(8);
   });
 
+  it("without a preferred cell, a horizontal pair merges into the leftmost cell", () => {
+    const g: Grid = [[2, 2]];
+    resolveMerges(g, cfg);
+    expect(g).toEqual([[4, EMPTY]]);
+  });
+
+  it("with a preferred (dropped) cell, a horizontal pair merges there", () => {
+    const g: Grid = [[2, 2]];
+    resolveMerges(g, cfg, [0, 1]); // 右側(col1)に落とした
+    expect(g).toEqual([[EMPTY, 4]]); // 落とした列に合体タイルが残る
+  });
+
   it("returns gained 0 and no change when there is nothing to merge", () => {
     const g: Grid = [
       [2, 4],
