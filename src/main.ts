@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG } from "./config";
-import { createGame, tapCell, GameState } from "./logic/game";
+import { createGame, dropInColumn, hold, GameState } from "./logic/game";
 import { computeLayout, render, Layout } from "./render/renderer";
-import { pointToCell, canvasPoint } from "./input";
+import { canvasPoint, pointToColumn, isHoldTap } from "./input";
 import { loadBest, saveBest } from "./storage";
 import { createSceneState } from "./scenes";
 
@@ -40,10 +40,10 @@ function drawTitle() {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillText("Chain Pop", WIDTH / 2, 200);
-  ctx.font = "20px sans-serif";
+  ctx.font = "18px sans-serif";
   ctx.fillStyle = "#333";
-  ctx.fillText("同じ色をまとめて消そう", WIDTH / 2, 300);
-  ctx.fillText("タップでスタート", WIDTH / 2, 336);
+  ctx.fillText("同じ数字をくっつけて大きく", WIDTH / 2, 290);
+  ctx.fillText("タップでスタート", WIDTH / 2, 326);
   ctx.fillStyle = "#999";
   ctx.font = "16px sans-serif";
   ctx.fillText(`BEST ${best}`, WIDTH / 2, 360);
@@ -57,31 +57,30 @@ function drawResult() {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = "bold 34px sans-serif";
-  ctx.fillText(game.cleared ? "全消し！" : "GAME OVER", WIDTH / 2, 210);
+  ctx.fillText("GAME OVER", WIDTH / 2, 220);
   ctx.font = "24px sans-serif";
-  ctx.fillText(`SCORE ${game.score}`, WIDTH / 2, 280);
-  ctx.fillText(`BEST ${best}`, WIDTH / 2, 320);
+  ctx.fillText(`SCORE ${game.score}`, WIDTH / 2, 290);
+  ctx.fillText(`BEST ${best}`, WIDTH / 2, 330);
   ctx.font = "20px sans-serif";
-  ctx.fillText("タップでリトライ", WIDTH / 2, 410);
+  ctx.fillText("タップでリトライ", WIDTH / 2, 420);
   ctx.textAlign = "left";
 }
 
 canvas.addEventListener("pointerdown", (ev) => {
   const p = canvasPoint(canvas, ev);
-  if (scenes.scene === "title") {
-    startGame();
-    return;
-  }
-  if (scenes.scene === "result") {
+  if (scenes.scene === "title" || scenes.scene === "result") {
     startGame();
     return;
   }
   if (scenes.scene === "play") {
-    const cell = pointToCell(p.x, p.y, game, layout);
-    if (cell) {
-      // event は消したセル・獲得点・倍率・全消し情報を含む。Phase 2 の演出で購読する。
-      const { event } = tapCell(game, cell.row, cell.col);
-      void event;
+    if (isHoldTap(p.x, p.y, layout)) {
+      hold(game);
+      return;
+    }
+    const col = pointToColumn(p.x, p.y, game, layout);
+    if (col !== null) {
+      const { event } = dropInColumn(game, col);
+      void event; // Phase 2 の演出で購読する
       endGameIfOver();
     }
   }
