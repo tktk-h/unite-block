@@ -1,34 +1,32 @@
 export interface GameConfig {
   cols: number;
   rows: number;
-  minCluster: number;
-  colors: number; // 使用する色数
-
-  scoreBase: number;
-  scoreExponent: number;
-
-  comboFactor: number;   // 倍率 = 1 + 累積コンボ × comboFactor
-  fullClearBonus: number; // 盤面を全消ししたときのボーナス
+  previewCount: number;   // 先読みキューの長さ（現在タイルとは別）
+  spawnValues: number[];  // 供給プール（重み付き＝重複で表現）
+  comboStep: number;      // カスケード1段ごとに倍率へ加算
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
-  cols: 8,
-  rows: 11,
-  minCluster: 2,
-  colors: 4,
-
-  scoreBase: 10,
-  scoreExponent: 1.6,
-
-  comboFactor: 0.05,
-  fullClearBonus: 2000,
+  cols: 5,
+  rows: 7,
+  previewCount: 3,
+  spawnValues: [2, 2, 2, 4],
+  comboStep: 0.5,
 };
 
-// キャンディ系パレット（色番号 0..n-1 に対応）
-export const PALETTE: string[] = [
-  "#ff7a8a", // pink
-  "#ffd24c", // yellow
-  "#7ed3ff", // blue
-  "#a4e86b", // green
-  "#c79bff", // purple
+// 数字ごとの色（段階＝log2(value)）。キャンディ系パレットを循環させる。
+const PALETTE: string[] = [
+  "#ff7a8a", // 2
+  "#ffd24c", // 4
+  "#7ed3ff", // 8
+  "#a4e86b", // 16
+  "#c79bff", // 32
+  "#ff9f4c", // 64
+  "#4cd6c0", // 128
+  "#f25c9c", // 256+
 ];
+
+export function tileColor(value: number): string {
+  const tier = Math.max(0, Math.round(Math.log2(value)) - 1);
+  return PALETTE[tier % PALETTE.length];
+}
