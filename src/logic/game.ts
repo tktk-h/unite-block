@@ -1,6 +1,6 @@
 import { GameConfig } from "../config";
 import { Grid, createEmptyGrid, lowestEmptyRow, isBoardFull } from "./board";
-import { resolveMerges } from "./merge";
+import { resolveMerges, MergeEvent } from "./merge";
 import { Supply, createSupply, advance, swapHold } from "./queue";
 
 export interface GameState {
@@ -17,7 +17,7 @@ export interface DropEvent {
   column: number;
   landedRow: number;
   gained: number;
-  merges: { value: number; row: number; col: number; wave: number }[];
+  merges: MergeEvent[];
   newMaxTile: boolean;
 }
 

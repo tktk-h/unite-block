@@ -40,6 +40,16 @@ describe("resolveMerges", () => {
     expect(result.maxTile).toBe(4);
   });
 
+  it("merges a connected group of 3 into value × 2^(n-1)", () => {
+    const g: Grid = [[2, 2, 2]]; // 横に3つの 2
+    const result = resolveMerges(g, cfg);
+    // 2 * 2^(3-1) = 8、preferred 無しなので最左に残る
+    expect(g).toEqual([[8, EMPTY, EMPTY]]);
+    expect(result.gained).toBe(8);
+    // 合体イベントに巻き込まれた3セルが入っている
+    expect(result.merges[0].cells.length).toBe(3);
+  });
+
   it("cascades and increases the multiplier each wave", () => {
     const g: Grid = [
       [4],

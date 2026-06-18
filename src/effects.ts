@@ -22,20 +22,25 @@ export class EffectSystem {
     return this.particles.length + this.popups.length + this.banners.length;
   }
 
-  // value: 合体後の数字, x/y: 画面座標, wave: 連鎖段
-  spawnMerge(m: { value: number; x: number; y: number; wave: number }): void {
-    const color = tileColor(m.value);
-    const n = 6 + Math.min(10, m.wave * 2);
+  // 指定座標から粒子を弾けさせる（ポップアップ無し）。
+  spawnBurst(x: number, y: number, value: number, wave: number): void {
+    const color = tileColor(value);
+    const n = 6 + Math.min(10, wave * 2);
     for (let i = 0; i < n; i++) {
       const a = (Math.PI * 2 * i) / n;
       const sp = 60 + Math.random() * 80;
       this.particles.push({
-        x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         life: 0, max: 450, color,
       });
     }
+  }
+
+  // value: 合体後の数字, x/y: 合体先座標, wave: 連鎖段
+  spawnMerge(m: { value: number; x: number; y: number; wave: number }): void {
+    this.spawnBurst(m.x, m.y, m.value, m.wave);
     this.popups.push({
-      x: m.x, y: m.y, text: `+${m.value}`, life: 0, max: 700, color,
+      x: m.x, y: m.y, text: `+${m.value}`, life: 0, max: 700, color: tileColor(m.value),
     });
   }
 

@@ -11,7 +11,9 @@ function plan() {
   const snapshots: Grid[] = [
     [[EMPTY], [EMPTY], [4]],
   ];
-  const merges = [{ value: 4, row: 2, col: 0, wave: 0 }];
+  const merges = [
+    { value: 4, row: 2, col: 0, wave: 0, cells: [[1, 0], [2, 0]] as [number, number][] },
+  ];
   return { placed, snapshots, merges };
 }
 

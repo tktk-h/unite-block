@@ -133,6 +133,12 @@ function loop(now: number) {
       for (const m of pendingEvent.merges.filter((mm) => mm.wave === w)) {
         const c = cellCenter(m.row, m.col);
         fx.spawnMerge({ value: m.value, x: c.x, y: c.y, wave: m.wave });
+        // 合体に巻き込まれた各タイルの位置からも弾けさせる
+        for (const [r, cc] of m.cells) {
+          if (r === m.row && cc === m.col) continue; // 合体先は spawnMerge 済み
+          const p = cellCenter(r, cc);
+          fx.spawnBurst(p.x, p.y, m.value, m.wave);
+        }
         playMerge(m.wave);
         if (m.value >= 64) fx.addShake(8);
       }

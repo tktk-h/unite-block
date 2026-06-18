@@ -1,11 +1,11 @@
 import { cloneGrid, Grid } from "./logic/board";
-import { resolveMerges } from "./logic/merge";
+import { resolveMerges, MergeEvent } from "./logic/merge";
 import { GameConfig } from "./config";
 
 export interface DropPlan {
   placed: Grid; // タイルを置いた直後（合体前）
   snapshots: Grid[]; // 各wave後の盤面
-  merges: { value: number; row: number; col: number; wave: number }[];
+  merges: MergeEvent[];
 }
 
 // before（落下前の盤面）に value を (row,col) へ置いた場合の合体過程を再現する。

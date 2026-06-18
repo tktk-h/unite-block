@@ -22,9 +22,17 @@ export function findAllGroups(grid: Grid, minSize: number): Coord[][] {
   return groups;
 }
 
+export interface MergeEvent {
+  value: number; // 合体後の数字
+  row: number; // 合体先セル
+  col: number;
+  wave: number; // カスケード段
+  cells: [number, number][]; // 巻き込まれた全セル（演出用）
+}
+
 export interface MergeResult {
   gained: number;
-  merges: { value: number; row: number; col: number; wave: number }[]; // 演出用イベント
+  merges: MergeEvent[]; // 演出用イベント
   maxTile: number; // 解決後の盤面で最大のタイル値（0 = 空）
 }
 
@@ -38,7 +46,7 @@ export function resolveMerges(
   snapshots?: Grid[]
 ): MergeResult {
   let gained = 0;
-  const merges: { value: number; row: number; col: number; wave: number }[] = [];
+  const merges: MergeEvent[] = [];
   let wave = 0;
 
   for (;;) {
@@ -48,7 +56,8 @@ export function resolveMerges(
     const multiplier = 1 + wave * cfg.comboStep;
     for (const group of groups) {
       const value = grid[group[0][0]][group[0][1]];
-      const newValue = value * 2;
+      // n 個つながったら 値 × 2^(n-1)（たくさん繋げるほど大きく育つ）
+      const newValue = value * Math.pow(2, group.length - 1);
 
       // 合体タイルを残すセルを決める
       let target: Coord;
@@ -71,7 +80,13 @@ export function resolveMerges(
       for (const [r, c] of group) grid[r][c] = EMPTY;
       grid[target[0]][target[1]] = newValue;
       gained += newValue * multiplier;
-      merges.push({ value: newValue, row: target[0], col: target[1], wave });
+      merges.push({
+        value: newValue,
+        row: target[0],
+        col: target[1],
+        wave,
+        cells: group.map((c) => [c[0], c[1]] as [number, number]),
+      });
     }
 
     applyGravity(grid);
