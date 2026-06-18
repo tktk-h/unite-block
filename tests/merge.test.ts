@@ -65,6 +65,18 @@ describe("resolveMerges", () => {
     expect(g).toEqual([[EMPTY, 4]]); // 落とした列に合体タイルが残る
   });
 
+  it("tags each merge event with its cascade wave", () => {
+    const g: Grid = [
+      [4],
+      [2],
+      [2],
+    ];
+    const result = resolveMerges(g, cfg);
+    // wave0 で 2+2→4、wave1 で 4+4→8
+    const waves = result.merges.map((m) => m.wave).sort();
+    expect(waves).toEqual([0, 1]);
+  });
+
   it("returns gained 0 and no change when there is nothing to merge", () => {
     const g: Grid = [
       [2, 4],

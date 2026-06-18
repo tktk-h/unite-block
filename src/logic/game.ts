@@ -17,7 +17,7 @@ export interface DropEvent {
   column: number;
   landedRow: number;
   gained: number;
-  merges: { value: number; row: number; col: number }[];
+  merges: { value: number; row: number; col: number; wave: number }[];
   newMaxTile: boolean;
 }
 

@@ -24,7 +24,7 @@ export function findAllGroups(grid: Grid, minSize: number): Coord[][] {
 
 export interface MergeResult {
   gained: number;
-  merges: { value: number; row: number; col: number }[]; // 演出用イベント
+  merges: { value: number; row: number; col: number; wave: number }[]; // 演出用イベント
   maxTile: number; // 解決後の盤面で最大のタイル値（0 = 空）
 }
 
@@ -37,7 +37,7 @@ export function resolveMerges(
   preferred: Coord | null = null
 ): MergeResult {
   let gained = 0;
-  const merges: { value: number; row: number; col: number }[] = [];
+  const merges: { value: number; row: number; col: number; wave: number }[] = [];
   let wave = 0;
 
   for (;;) {
@@ -70,7 +70,7 @@ export function resolveMerges(
       for (const [r, c] of group) grid[r][c] = EMPTY;
       grid[target[0]][target[1]] = newValue;
       gained += newValue * multiplier;
-      merges.push({ value: newValue, row: target[0], col: target[1] });
+      merges.push({ value: newValue, row: target[0], col: target[1], wave });
     }
 
     applyGravity(grid);
