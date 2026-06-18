@@ -8,7 +8,7 @@ export interface GameConfig {
 
 export const DEFAULT_CONFIG: GameConfig = {
   cols: 5,
-  rows: 7,
+  rows: 6,
   previewCount: 3,
   spawnValues: [2, 2, 2, 4],
   comboStep: 0.5,
