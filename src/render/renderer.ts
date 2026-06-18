@@ -1,6 +1,13 @@
 import { GameState } from "../logic/game";
-import { EMPTY } from "../logic/board";
+import { EMPTY, Grid } from "../logic/board";
 import { tileColor } from "../config";
+
+// アニメ中に盤面の代わりに描く情報
+export interface AnimView {
+  grid: Grid;
+  scales: Map<string, number>;
+  falling: { value: number; col: number; rowF: number } | null;
+}
 
 export interface Layout {
   cellSize: number;
@@ -65,7 +72,8 @@ export function render(
   layout: Layout,
   width: number,
   height: number,
-  displayScore: number = state.score
+  displayScore: number = state.score,
+  anim?: AnimView
 ): void {
   ctx.fillStyle = "#fff4e6";
   ctx.fillRect(0, 0, width, height);
@@ -89,13 +97,21 @@ export function render(
   roundRect(ctx, boardX - 4, boardY - 4, cellSize * cols + 8, cellSize * rows + 8, 12);
   ctx.fill();
 
-  // タイル
+  // タイル（アニメ中はアニメ用の盤面＋ポップ拡大、落下タイルを描く）
+  const drawGrid = anim ? anim.grid : state.grid;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const v = state.grid[r][c];
+      const v = drawGrid[r][c];
       if (v === EMPTY) continue;
-      drawTile(ctx, v, boardX + c * cellSize, boardY + r * cellSize, cellSize);
+      const scale = anim?.scales.get(`${r},${c}`) ?? 1;
+      const s = cellSize * scale;
+      const off = (cellSize - s) / 2;
+      drawTile(ctx, v, boardX + c * cellSize + off, boardY + r * cellSize + off, s);
     }
+  }
+  if (anim?.falling) {
+    const f = anim.falling;
+    drawTile(ctx, f.value, boardX + f.col * cellSize, boardY + f.rowF * cellSize, cellSize);
   }
 
   // トレイ: ストック | 現在 | 先読み
